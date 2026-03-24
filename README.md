@@ -1,129 +1,120 @@
-Welcome to Bionic Apocalypse!!! I made this game with three other students in my game design course at William & Mary. We had a great time making it, and I hope you have a fun time playing it. 
+# Bionic Apocalypse
 
+A 2D RPG built in **C++** with **SDL2** as part of a 4-student agile team for the Game Design course at William & Mary.
 
+![Gameplay Screenshot](https://user-images.githubusercontent.com/33470234/219825620-c702cbc9-0322-4d2d-b306-e7cc9c56c81b.png)
 
-**PREREQUISITES**
+## About the Game
+
+Bionic Apocalypse is a post-apocalyptic RPG where the player explores a ruined world, scavenges resources, crafts weapons, and battles enemies in turn-based combat. The game features an open 48-room map divided into themed zones, a resource economy that feeds into weapon crafting, and a story told through cutscenes.
+
+**4,800+ lines of C++** · **313 commits** · **Cross-platform (Linux, Windows, Mac)**
+
+## Technical Highlights
+
+### Collision Detection (`CollisionDetector.cpp` — 470 lines)
+- Grid-based spatial mapping: the player's four corners are independently mapped to cells in each scene's 10×18 grid
+- Handles wall collisions, resource pickups (6 types + 3 key items), and obstacle detection
+- AABB (axis-aligned bounding box) detection for player-enemy collisions
+- Boundary clamping to prevent out-of-bounds access
+
+### Turn-Based Combat System (`bionic_apocalypse_battlelogic.cpp` — 227 lines)
+- **12 player moves** with resource-cost requirements tied to the crafting/inventory system
+- Crafting-based weapon progression: Crowbar → Throwing Knives → Electric Crowbar → Tactical Nuke → Large Nuke
+- Status effects: damage-over-time (Molotov, Nuclear Projectile), armor/blocking, enemy debuff with stun chance (Electric Net)
+- Time Bomb mechanic with 3-turn countdown and bomb stacking
+- Random loot drop system on victory
+- Three enemy types: Normal, Tank (high HP/low damage), Glass Cannon (low HP/high damage)
+
+### Scene & Map System (`Scene.cpp`, `bionic_apocalypse_main.cpp`)
+- 8×6 grid of scenes (48 rooms), each with a 10×18 tile layout
+- Four themed zones with zone-based resource distribution and configurable spawn probability
+- Screen-edge transitions between rooms with player position preservation
+- Visit tracking per scene to control resource regeneration
+
+### Renderer (`bionic_apocalypse_renderer.cpp` — 1,054 lines)
+- SDL2 window management with hardware-accelerated rendering
+- Texture loading and sprite animation (walk cycles, directional facing)
+- Cutscene system with sequential frame advancement
+- Battle UI with move selection, damage display, and health bars
+- HUD showing inventory, health, and resource counts
+- Interactive map overlay
+
+### Player Systems (`bionic_apocalypse_player.cpp` — 378 lines)
+- Dual inventory system: regular resources (scrap metal, rags, oil, power source, wire, nuclear waste) and key items
+- Move availability dynamically determined by current inventory
+- Overworld healing via Bandages and Tourniquets (resource-consuming)
+- Delta-time movement with directional state tracking
+
+## Architecture
+
+```
+include/                          # Header files
+├── CollisionDetector.h           # Collision detection interface
+├── Scene.h                       # Scene/map data structures
+├── bionic_apocalypse_battlelogic.h
+├── bionic_apocalypse_constants.h # Game configuration (813 lines of constants)
+├── bionic_apocalypse_enemy.h     # Enemy class with type system
+├── bionic_apocalypse_player.h    # Player class with inventory
+└── bionic_apocalypse_renderer.h  # Rendering interface
+
+src/                              # Implementation files
+├── CollisionDetector.cpp         # Grid-based collision (470 lines)
+├── Scene.cpp                     # Scene management (294 lines)
+├── bionic_apocalypse_battlelogic.cpp  # Combat system (227 lines)
+├── bionic_apocalypse_enemy.cpp   # Enemy AI and types (145 lines)
+├── bionic_apocalypse_player.cpp  # Player mechanics (378 lines)
+└── bionic_apocalypse_renderer.cpp # SDL2 rendering (1,054 lines)
+
+bin/
+└── bionic_apocalypse_main.cpp    # Game loop and scene setup (1,045 lines)
+```
+
+## Build Instructions
+
+### Prerequisites
 - GCC
-- CMAKE (www.cmake.org)
-- SDL 2.0 (www.libsdl.org)
-- SDL2_image
-- SDL2_gfx
-- SDL2_ttf
-- SDL2_mixer
+- CMake ([cmake.org](http://www.cmake.org))
+- SDL2, SDL2_image, SDL2_gfx, SDL2_ttf, SDL2_mixer
 
-**Linux**
+### Linux
+```bash
+# Install dependencies (Ubuntu/Debian)
+sudo apt install cmake libsdl2-dev libsdl2-image-dev libsdl2-gfx-dev libsdl2-ttf-dev libsdl2-mixer-dev
 
-Just install the packages above with your distributions package manager and
-everything should work out of the box.  Only resort to compiling from source
-if no suitable package exists.  Also, do not forget to install the 'devel'
-package for SDL2.
-
-Download the repository code.  Make a subdir 'Debug', and in
-'Debug' type: 'cmake ..'.  This should generate the makefiles.  Once
-succesfully generated, you can now compile the code with 'make'. You can then run the game by running the main executable.
-
-**Windows**
-
-To make install easy, we will use MSYS2 and mingw64.
-
-1) Install MSYS2: https://www.msys2.org/
-2) Open the MSYS2 terminal
-2) Install mingw64:    pacman -S mingw-w64-x86_64-toolchain
-3) Install cmake:      pacman -S mingw-w64-x86_64-cmake
-4) Install SDL2:       pacman -S mingw-w64-x86_64-SDL2
-5) Install SDL2 gfx:   pacman -S mingw-w64-x86_64-SDL2_gfx
-6) Install SDL2 image: pacman -S mingw-w64-x86_64-SDL2_image
-7) Install SDL2 ttf:   pacman -S mingw-w64-x86_64-SDL2_ttf
-8) Install SDL2 ttf:   pacman -S mingw-w64-x86_64-SDL2_mixer
-8) Optional: add <msys2 install path>/mingw64/bin to your path if you also want to be able to run your code by double clicking.  To add to your path, open "Edit environment variables" -> select Path -> Edit -> New -> Browse
-
-We will use the msys2 terminal for all steps. To access your c:\ drive use:
-
-cd /c/
-
-Next, download the repo to your location of choice, and use cd /c/<path> to
-enter the location in msys2.
-
-1) Make the directory in which you will compile the project code.  Inside
-your source directory make a directory 'Debug'.
-
-mkdir Debug
-
-2) Next, generate make files:
-
-cd Debug
-cmake.exe -G "MinGW Makefiles" ..
-
-3) The above step should find a C++ compiler and the SDL2 libraries.  Next we
-can compile the code:
-
-mingw32-make.exe
-
-4) We can now test the code:
-
-./bionic_apocalypse_main.exe
-
-
-**Mac**
-
-Use homebrew to install prerequisites (listed at the top of this file).
-
-Next, download the repo to your location of choice, and use cd to
-enter the location in your terminal.
-
-1) Make the directory in which you will compile the project code:  Inside
-your source directory make a directory 'Debug'.
-
-2) Next, generate make files:
-
-cd Debug
+# Build
+mkdir Debug && cd Debug
 cmake ..
-
-3) The above step should find a C++ compiler and the SDL2 libraries.  Next we
-can compile the code:
-
 make
 
-4) We can now test the code:
-
+# Run
 ./bionic_apocalypse_main
+```
 
+### Windows (MSYS2)
+```bash
+pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_gfx mingw-w64-x86_64-SDL2_image mingw-w64-x86_64-SDL2_ttf mingw-w64-x86_64-SDL2_mixer
 
-***bionic_apocalypse_main***
+mkdir Debug && cd Debug
+cmake.exe -G "MinGW Makefiles" ..
+mingw32-make.exe
+./bionic_apocalypse_main.exe
+```
 
-If the above worked without error, it should  produce a 'bionic_apocalypse_main' executable that will open a window.  You can quit by pressing 'q'.
+### Mac
+```bash
+brew install cmake sdl2 sdl2_image sdl2_gfx sdl2_ttf sdl2_mixer
 
+mkdir Debug && cd Debug
+cmake ..
+make
+./bionic_apocalypse_main
+```
 
-**ADDING FILES**
+## Gameplay Videos
 
-- If you want to add an executable, just add the corresponding .cpp file in the 'bin' subdirectory, and _rerun_ 'cmake .' to update the Makefiles.
-- If you want to add a source file, just add the corresponding .cpp file in the 'src' subdirectory, and _rerun_ 'cmake .' to update the Makefile.
-- If you want to add a header file, just add the corresponding .h file to the 'include' subdirectory. You do not need to update the Makefile.
+See the [gameplay recordings](https://github.com/Duanysblist/BAVideoGame) in the repository for combat, exploration, and cutscene demos.
 
+## Team
 
-**ADVANCED COMPILING**
-
-The above instructions will compile your executable with all debug information embedded and compiler optimizations minimized.  To compile a 'release' version, just create a subdirectory 'Release' instead of 'Debug' and follow the same instructions as above. Note: in release mode certain safety checks are disabled and 'assert' statement are ignored. Hence, it is recommended to test your code in 'Debug' mode, and only when everything works, compile it in the 'Release' mode.
-
-If you want to use additional external libraries, you will need to add them to 'CMakeLists.txt' (line 48). Please refer to the CMake documentation for more information on how to include libraries to your project with CMake.
-
-
-<img width="875" alt="Screenshot 2023-02-17 200945" src="https://user-images.githubusercontent.com/33470234/219825620-c702cbc9-0322-4d2d-b306-e7cc9c56c81b.png">
-
-<img width="876" alt="Screenshot 2023-02-17 201022" src="https://user-images.githubusercontent.com/33470234/219825629-d4d0cbcd-f308-4fc1-9332-94c761817ba0.png">
-
-<img width="874" alt="Screenshot 2023-02-17 201038" src="https://user-images.githubusercontent.com/33470234/219825636-3bc50ec5-675e-41ed-b91f-6bedfdaa7e76.png">
-
-<img width="873" alt="Screenshot 2023-02-17 201050" src="https://user-images.githubusercontent.com/33470234/219825640-cbfb8e07-111a-4766-929d-faaf9b74c974.png">
-
-<img width="875" alt="Screenshot 2023-02-17 201107" src="https://user-images.githubusercontent.com/33470234/219825644-329f393f-f7a6-4eb3-af5f-71bf7799e5be.png">
-
-https://user-images.githubusercontent.com/33470234/219825662-a5985528-f4e9-41b3-9160-34f839075897.mp4
-
-https://user-images.githubusercontent.com/33470234/219825714-ccceee55-85f9-4e79-ab46-f3701a1e880b.mp4
-
-https://user-images.githubusercontent.com/33470234/219825718-fac6614e-9665-4c0a-a48d-924cef908bc9.mp4
-
-https://user-images.githubusercontent.com/33470234/219825731-1e2aa28f-d443-4a1a-9ee2-559617d22e3b.mp4
-
-https://user-images.githubusercontent.com/33470234/219825734-d0027722-2094-442e-8df6-dfba4d19b50e.mp4
+Built by a 4-student team at William & Mary (CSCI 437 — Game Design, 2022).
