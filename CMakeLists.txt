@@ -54,12 +54,36 @@ file(GLOB EXECLIST bin/*cpp)
 #############
 # Find SDL #
 #############
-find_package(SDL2 REQUIRED)
-find_package(SDL2_ttf REQUIRED)
-find_package(SDL2_image REQUIRED)
-find_package(SDL2_gfx REQUIRED)
-find_package(SDL2_mixer REQUIRED)
-link_libraries(SDL2::Main SDL2::Image SDL2::GFX SDL2::TTF SDL2::Mixer)
+if(EMSCRIPTEN)
+  # Emscripten provides SDL2 via ports — flags needed for both C and C++ compilation
+  set(EMSCRIPTEN_SDL_FLAGS "-s USE_SDL=2 -s USE_SDL_IMAGE=2 -s USE_SDL_TTF=2 -s SDL2_IMAGE_FORMATS='[\"png\",\"jpg\"]'")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${EMSCRIPTEN_SDL_FLAGS}")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${EMSCRIPTEN_SDL_FLAGS}")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${EMSCRIPTEN_SDL_FLAGS}")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --preload-file ${CMAKE_SOURCE_DIR}/resource@resource")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s ALLOW_MEMORY_GROWTH=1")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s TOTAL_MEMORY=67108864")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --shell-file ${CMAKE_SOURCE_DIR}/shell.html")
+  # SDL2_gfx is not available as an Emscripten port, compile from vendored source
+  if(EXISTS "${CMAKE_SOURCE_DIR}/vendor/SDL2_gfx/SDL2_gfxPrimitives.c")
+    set(SDL2_GFX_SRC
+      ${CMAKE_SOURCE_DIR}/vendor/SDL2_gfx/SDL2_gfxPrimitives.c
+      ${CMAKE_SOURCE_DIR}/vendor/SDL2_gfx/SDL2_rotozoom.c
+    )
+    include_directories(${CMAKE_SOURCE_DIR}/vendor/SDL2_gfx)
+    add_library(SDL2_gfx_vendored STATIC ${SDL2_GFX_SRC})
+    link_libraries(SDL2_gfx_vendored)
+  else()
+    message(FATAL_ERROR "SDL2_gfx vendor sources not found. Run build_web.sh to set up.")
+  endif()
+else()
+  find_package(SDL2 REQUIRED)
+  find_package(SDL2_ttf REQUIRED)
+  find_package(SDL2_image REQUIRED)
+  find_package(SDL2_gfx REQUIRED)
+  find_package(SDL2_mixer REQUIRED)
+  link_libraries(SDL2::Main SDL2::Image SDL2::GFX SDL2::TTF SDL2::Mixer)
+endif()
 
 ###############
 # C++ Options #
@@ -112,6 +136,10 @@ endif()
 # executables (any CPP file in 'bin' dir)
 foreach(EXEC ${EXECLIST})
   get_filename_component(EXECNAME ${EXEC} NAME_WE)
+  if(EMSCRIPTEN)
+    # Emscripten outputs .html, .js, .wasm, and .data files
+    set(CMAKE_EXECUTABLE_SUFFIX ".html")
+  endif()
   add_executable(${EXECNAME} ${EXEC})
 
   if(NOT SRC STREQUAL "")

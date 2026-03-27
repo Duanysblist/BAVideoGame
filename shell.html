@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bionic Apocalypse</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #1a1a2e;
+      color: #eee;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    h1 {
+      margin: 20px 0 5px;
+      font-size: 2rem;
+      color: #e94560;
+      text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+    }
+    .subtitle {
+      color: #aaa;
+      margin-bottom: 15px;
+      font-size: 0.9rem;
+    }
+    #canvas-container {
+      border: 2px solid #e94560;
+      border-radius: 4px;
+      box-shadow: 0 0 20px rgba(233, 69, 96, 0.3);
+      overflow: hidden;
+      width: 1170px;
+      height: 750px;
+    }
+    canvas.emscripten {
+      display: block;
+      width: 1170px;
+      height: 750px;
+    }
+    .controls {
+      margin: 15px 0;
+      padding: 15px 25px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      text-align: center;
+      max-width: 700px;
+    }
+    .controls h3 { color: #e94560; margin-bottom: 8px; }
+    .controls p { font-size: 0.85rem; line-height: 1.6; color: #ccc; }
+    kbd {
+      background: #333;
+      border: 1px solid #555;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 0.8rem;
+      color: #fff;
+    }
+    #status {
+      margin: 10px 0;
+      font-size: 0.85rem;
+      color: #aaa;
+    }
+    footer {
+      margin: 20px 0;
+      font-size: 0.75rem;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <h1>Bionic Apocalypse</h1>
+  <p class="subtitle">A post-apocalyptic RPG adventure</p>
+
+  <div id="status">Loading...</div>
+
+  <div id="canvas-container">
+    <canvas class="emscripten" id="canvas" width="1170" height="750"
+            oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+  </div>
+
+  <div class="controls">
+    <h3>Controls</h3>
+    <p>
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move |
+      <kbd>E</kbd> Advance cutscenes |
+      <kbd>H</kbd> Help |
+      <kbd>M</kbd> Map |
+      <kbd>B</kbd> Use bandage |
+      <kbd>T</kbd> Use tourniquet |
+      <kbd>0</kbd>-<kbd>9</kbd> <kbd>-</kbd> <kbd>=</kbd> Battle moves |
+      <kbd>Q</kbd> Quit
+    </p>
+  </div>
+
+  <footer>Built with SDL2 and Emscripten</footer>
+
+  <script>
+    var Module = {
+      canvas: (function() { return document.getElementById('canvas'); })(),
+      setStatus: function(text) {
+        var el = document.getElementById('status');
+        if (el) {
+          if (text) {
+            el.textContent = text;
+          } else {
+            el.style.display = 'none';
+            document.getElementById('canvas').focus();
+          }
+        }
+      }
+    };
+    Module.setStatus('Loading...');
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

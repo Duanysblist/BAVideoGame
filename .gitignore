@@ -1,0 +1,16 @@
+# Build directories
+Debug/
+Release/
+build_web/
+web/
+
+# Vendored dependencies (downloaded by build_web.sh)
+vendor/
+
+# IDE
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
