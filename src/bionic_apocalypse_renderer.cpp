@@ -1,5 +1,10 @@
 #include "bionic_apocalypse_renderer.h"
 
+#ifdef __EMSCRIPTEN__
+#define RESOURCE_PATH "resource/"
+#else
+#define RESOURCE_PATH "../resource/"
+#endif
 
 // error messages for texture and text things
 void Renderer::csci437_error(const std::string& msg) const {
@@ -22,11 +27,17 @@ void Renderer::window_startup() {
     if (SDL_Init(SDL_INIT_VIDEO) < 0) csci437_error("SDL could not initialize!");
 
     // Create window
+#ifdef __EMSCRIPTEN__
+    window = SDL_CreateWindow("Bionic Apocalypse", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_SHOWN);
+#else
     window = SDL_CreateWindow("Bionic Apocalypse", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCREEN_WIDTH, SCREEN_HEIGHT, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+#endif
     if (window == NULL) csci437_error("Window could not be created!");
 
-    // make non-resizable
+#ifndef __EMSCRIPTEN__
+    // make non-resizable (not needed for Emscripten — canvas size is fixed)
     SDL_SetWindowResizable(window, SDL_FALSE);
+#endif
 
     // Init Bitmap loading
     if (IMG_Init(IMG_INIT_JPG | IMG_INIT_PNG) < 0) csci437_img_error("SDL could not initialize bitmap loaders!");
@@ -34,15 +45,17 @@ void Renderer::window_startup() {
     // init TTF
     if (TTF_Init() < 0) csci437_ttf_error("Unable to initialize TTF!");
 
-    // Small delay to allow the system to create the window.
+#ifndef __EMSCRIPTEN__
+    // Small delay to allow the system to create the window (blocks in browser, skip it)
     SDL_Delay(100);
+#endif
 
     // Create renderer
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
     if (renderer == NULL) csci437_error("Unable to create renderer!");
 
 
-    font = TTF_OpenFont("../resource/Arial.ttf", 18);
+    font = TTF_OpenFont(RESOURCE_PATH "Arial.ttf", 18);
     if (font == NULL) csci437_error("Unable to open font!");
 
 
@@ -56,7 +69,7 @@ void Renderer::window_clear() {
 
 // display cutscene
 void Renderer::cutscene(const int num) {
-    std::string fileLoc = "../resource/"+std::to_string(num)+".png";
+    std::string fileLoc = std::string(RESOURCE_PATH)+std::to_string(num)+".png";
     const char *c = fileLoc.c_str();
     image = IMG_Load(c);
     if (image == NULL) csci437_img_error("Could not create image!");
@@ -74,11 +87,11 @@ void Renderer::drawPlayer(const Player &player, const bool &world) {
     // load and create player texture
     SDL_Surface* image;
     if (player.getWalkingAnim()) {
-        image = IMG_Load("../resource/PlayerWalk.png");
+        image = IMG_Load(RESOURCE_PATH "PlayerWalk.png");
         if (image == NULL) csci437_img_error("Could not create image!");
     }
     else {
-        image = IMG_Load("../resource/Player.png");
+        image = IMG_Load(RESOURCE_PATH "Player.png");
         if (image == NULL) csci437_img_error("Could not create image!");
     }
 
@@ -115,13 +128,13 @@ void Renderer::drawEnemy(const Enemy &enemy, const bool &gameState) {
     if (enemy.getAlive()) {
         // choose enemy image based on type
         if (enemy.getType() == 0) {
-            image = IMG_Load("../resource/Basic_Enemy.png");
+            image = IMG_Load(RESOURCE_PATH "Basic_Enemy.png");
         }
         else if (enemy.getType() == -1) {
-            image = IMG_Load("../resource/Tank_Enemy.png");
+            image = IMG_Load(RESOURCE_PATH "Tank_Enemy.png");
         }
         else {
-            image = IMG_Load("../resource/Glass_Cannon_Enemy.png");
+            image = IMG_Load(RESOURCE_PATH "Glass_Cannon_Enemy.png");
         }
         if (image == NULL) csci437_img_error("Could not create image!");
         SDL_Texture* enemy_texture = SDL_CreateTextureFromSurface(renderer, image);
@@ -198,7 +211,7 @@ void Renderer::drawCantUseMove() {
 }
 
 void Renderer::drawMap(const std::vector<int> pos) {
-    SDL_Surface* image = IMG_Load("../resource/map.png");
+    SDL_Surface* image = IMG_Load(RESOURCE_PATH "map.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* map = SDL_CreateTextureFromSurface(renderer, image);
     if (map == NULL) csci437_error("Could not create texture from surface!");
@@ -272,7 +285,7 @@ void Renderer::drawInventory(const Player &player) {
 
     // draw resource pics
     // scrap metal
-    SDL_Surface* image = IMG_Load("../resource/metal.png");
+    SDL_Surface* image = IMG_Load(RESOURCE_PATH "metal.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* scrap_metal = SDL_CreateTextureFromSurface(renderer, image);
     if (scrap_metal == NULL) csci437_error("Could not create texture from surface!");
@@ -283,7 +296,7 @@ void Renderer::drawInventory(const Player &player) {
     SDL_FreeSurface( image );
     image = NULL;
     // rags
-    image = IMG_Load("../resource/rags.png");
+    image = IMG_Load(RESOURCE_PATH "rags.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* rags = SDL_CreateTextureFromSurface(renderer, image);
     if (rags == NULL) csci437_error("Could not create texture from surface!");
@@ -294,7 +307,7 @@ void Renderer::drawInventory(const Player &player) {
     SDL_FreeSurface( image );
     image = NULL;
     // oil
-    image = IMG_Load("../resource/oil.png");
+    image = IMG_Load(RESOURCE_PATH "oil.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* oil = SDL_CreateTextureFromSurface(renderer, image);
     if (oil == NULL) csci437_error("Could not create texture from surface!");
@@ -305,7 +318,7 @@ void Renderer::drawInventory(const Player &player) {
     SDL_FreeSurface( image );
     image = NULL;
     // power sources
-    image = IMG_Load("../resource/power.png");
+    image = IMG_Load(RESOURCE_PATH "power.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* power_source = SDL_CreateTextureFromSurface(renderer, image);
     if (power_source == NULL) csci437_error("Could not create texture from surface!");
@@ -316,7 +329,7 @@ void Renderer::drawInventory(const Player &player) {
     SDL_FreeSurface( image );
     image = NULL;
     // wire
-    image = IMG_Load("../resource/wire.png");
+    image = IMG_Load(RESOURCE_PATH "wire.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* wire = SDL_CreateTextureFromSurface(renderer, image);
     if (wire == NULL) csci437_error("Could not create texture from surface!");
@@ -327,7 +340,7 @@ void Renderer::drawInventory(const Player &player) {
     SDL_FreeSurface( image );
     image = NULL;
     // nuclear waste
-    image = IMG_Load("../resource/nuclear.png");
+    image = IMG_Load(RESOURCE_PATH "nuclear.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* nuclear_waste = SDL_CreateTextureFromSurface(renderer, image);
     if (nuclear_waste == NULL) csci437_error("Could not create texture from surface!");
@@ -382,7 +395,7 @@ void Renderer::drawKeyInventory(const Player &player) {
     drawText("KEY RESOURCES", END_X - 150, RELATIVE_Y0 - 25, 255, 255, 255);
 
     // create background texture (plain wall / dark grey)
-    SDL_Surface* image = IMG_Load("../resource/plain_wall.png");
+    SDL_Surface* image = IMG_Load(RESOURCE_PATH "plain_wall.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* background = SDL_CreateTextureFromSurface(renderer, image);
     if (background == NULL) csci437_error("Could not create texture from surface!");
@@ -391,7 +404,7 @@ void Renderer::drawKeyInventory(const Player &player) {
 
     // draw resources if owned by player
     if (player.getKeyResource(0) == 1) {
-        SDL_Surface* image = IMG_Load("../resource/key_power.png");
+        SDL_Surface* image = IMG_Load(RESOURCE_PATH "key_power.png");
         if (image == NULL) csci437_img_error("Could not create image!");
         SDL_Texture* key1 = SDL_CreateTextureFromSurface(renderer, image);
         if (key1 == NULL) csci437_error("Could not create texture from surface!");
@@ -404,7 +417,7 @@ void Renderer::drawKeyInventory(const Player &player) {
         image = NULL;
     }
     if (player.getKeyResource(1) == 1) {
-        SDL_Surface* image = IMG_Load("../resource/key_wire.png");
+        SDL_Surface* image = IMG_Load(RESOURCE_PATH "key_wire.png");
         if (image == NULL) csci437_img_error("Could not create image!");
         SDL_Texture* key2 = SDL_CreateTextureFromSurface(renderer, image);
         if (key2 == NULL) csci437_error("Could not create texture from surface!");
@@ -417,7 +430,7 @@ void Renderer::drawKeyInventory(const Player &player) {
         image = NULL;
     }
     if (player.getKeyResource(2) == 1) {
-        SDL_Surface* image = IMG_Load("../resource/key_nuclear.png");
+        SDL_Surface* image = IMG_Load(RESOURCE_PATH "key_nuclear.png");
         if (image == NULL) csci437_img_error("Could not create image!");
         SDL_Texture* key3 = SDL_CreateTextureFromSurface(renderer, image);
         if (key3 == NULL) csci437_error("Could not create texture from surface!");
@@ -598,42 +611,42 @@ void Renderer::drawScene(const Scene &scene) {
 
     // create textures
     // scrap metal
-    SDL_Surface* image = IMG_Load("../resource/metal.png");
+    SDL_Surface* image = IMG_Load(RESOURCE_PATH "metal.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* scrap_metal = SDL_CreateTextureFromSurface(renderer, image);
     if (scrap_metal == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
     // rags
-    image = IMG_Load("../resource/rags.png");
+    image = IMG_Load(RESOURCE_PATH "rags.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* rags = SDL_CreateTextureFromSurface(renderer, image);
     if (rags == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
     // oil
-    image = IMG_Load("../resource/oil.png");
+    image = IMG_Load(RESOURCE_PATH "oil.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* oil = SDL_CreateTextureFromSurface(renderer, image);
     if (oil == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
     // power source
-    image = IMG_Load("../resource/power.png");
+    image = IMG_Load(RESOURCE_PATH "power.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* power = SDL_CreateTextureFromSurface(renderer, image);
     if (power == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
     // wires
-    image = IMG_Load("../resource/wire.png");
+    image = IMG_Load(RESOURCE_PATH "wire.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* wire = SDL_CreateTextureFromSurface(renderer, image);
     if (wire == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
     // nuclear waste
-    image = IMG_Load("../resource/nuclear.png");
+    image = IMG_Load(RESOURCE_PATH "nuclear.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* nuclear = SDL_CreateTextureFromSurface(renderer, image);
     if (nuclear == NULL) csci437_error("Could not create texture from surface!");
@@ -641,26 +654,26 @@ void Renderer::drawScene(const Scene &scene) {
     SDL_FreeSurface( image );
     image = NULL;
     // rocks
-    image = IMG_Load("../resource/Wall.png");
+    image = IMG_Load(RESOURCE_PATH "Wall.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* rock = SDL_CreateTextureFromSurface(renderer, image);
     if (rock == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
     // ground backgrounds
-    image = IMG_Load("../resource/scene_background.png");
+    image = IMG_Load(RESOURCE_PATH "scene_background.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* scene_background = SDL_CreateTextureFromSurface(renderer, image);
     if (scene_background == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
-    image = IMG_Load("../resource/scene_background_2.png");
+    image = IMG_Load(RESOURCE_PATH "scene_background_2.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* scene_background_2 = SDL_CreateTextureFromSurface(renderer, image);
     if (scene_background_2 == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;
-    image = IMG_Load("../resource/scene_background_3.png");
+    image = IMG_Load(RESOURCE_PATH "scene_background_3.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* scene_background_3 = SDL_CreateTextureFromSurface(renderer, image);
     if (scene_background_3 == NULL) csci437_error("Could not create texture from surface!");
@@ -670,7 +683,7 @@ void Renderer::drawScene(const Scene &scene) {
     // right facing wall
     // up facing wall
     // down facing wall
-    image = IMG_Load("../resource/Gray_Building_Side.png");
+    image = IMG_Load(RESOURCE_PATH "Gray_Building_Side.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* wall = SDL_CreateTextureFromSurface(renderer, image);
     if (wall == NULL) csci437_error("Could not create texture from surface!");
@@ -678,14 +691,14 @@ void Renderer::drawScene(const Scene &scene) {
     image = NULL;
     // two sided vertical wall
     // two sided horizontal wall
-    image = IMG_Load("../resource/double_sided_wall.png");
+    image = IMG_Load(RESOURCE_PATH "double_sided_wall.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* dsw = SDL_CreateTextureFromSurface(renderer, image);
     if (dsw == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL;    
     // plain grey wall
-    image = IMG_Load("../resource/plain_wall.png");
+    image = IMG_Load(RESOURCE_PATH "plain_wall.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* plain_wall = SDL_CreateTextureFromSurface(renderer, image);
     if (plain_wall == NULL) csci437_error("Could not create texture from surface!");
@@ -695,7 +708,7 @@ void Renderer::drawScene(const Scene &scene) {
     // inner corner top left
     // inner corner bottom left
     // inner corner bottom right
-    image = IMG_Load("../resource/Gray_Building_Inner_Corner.png");
+    image = IMG_Load(RESOURCE_PATH "Gray_Building_Inner_Corner.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* inner_corner = SDL_CreateTextureFromSurface(renderer, image);
     if (inner_corner == NULL) csci437_error("Could not create texture from surface!");
@@ -705,7 +718,7 @@ void Renderer::drawScene(const Scene &scene) {
     // outer corner top left
     // outer corner bottom left
     // outer corner bottom right
-    image = IMG_Load("../resource/Gray_Building_Outer_Corner.png");
+    image = IMG_Load(RESOURCE_PATH "Gray_Building_Outer_Corner.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* outer_corner = SDL_CreateTextureFromSurface(renderer, image);
     if (outer_corner == NULL) csci437_error("Could not create texture from surface!");
@@ -715,60 +728,60 @@ void Renderer::drawScene(const Scene &scene) {
     // inner corner double top
     // inner corner double left
     // inner corner double right
-    image = IMG_Load("../resource/inner_corner_double.png");
+    image = IMG_Load(RESOURCE_PATH "inner_corner_double.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* double_inner_corner = SDL_CreateTextureFromSurface(renderer, image);
     if (double_inner_corner == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL; 
     // crowbar
-    image = IMG_Load("../resource/crowbar.png");
+    image = IMG_Load(RESOURCE_PATH "crowbar.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* crowbar = SDL_CreateTextureFromSurface(renderer, image);
     if (crowbar == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL; 
     // key resources
-    image = IMG_Load("../resource/key_power.png");
+    image = IMG_Load(RESOURCE_PATH "key_power.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* key_power = SDL_CreateTextureFromSurface(renderer, image);
     if (key_power == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL; 
-    image = IMG_Load("../resource/key_wire.png");
+    image = IMG_Load(RESOURCE_PATH "key_wire.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* key_wire = SDL_CreateTextureFromSurface(renderer, image);
     if (key_wire == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL; 
-    image = IMG_Load("../resource/key_nuclear.png");
+    image = IMG_Load(RESOURCE_PATH "key_nuclear.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* key_nuclear = SDL_CreateTextureFromSurface(renderer, image);
     if (key_nuclear == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
     image = NULL; 
     // lab tiles
-    image = IMG_Load("../resource/Lab_Inner_Corner.png");
+    image = IMG_Load(RESOURCE_PATH "Lab_Inner_Corner.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* lab_inner_corner = SDL_CreateTextureFromSurface(renderer, image);
     if (lab_inner_corner == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
-    image = IMG_Load("../resource/Lab_Inner_No_Lights.png");
+    image = IMG_Load(RESOURCE_PATH "Lab_Inner_No_Lights.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* lab_pw = SDL_CreateTextureFromSurface(renderer, image);
     if (lab_pw == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
-    image = IMG_Load("../resource/Lab_Inner.png");
+    image = IMG_Load(RESOURCE_PATH "Lab_Inner.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* lab_lights = SDL_CreateTextureFromSurface(renderer, image);
     if (lab_lights == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
-    image = IMG_Load("../resource/Lab_Outer_Corner.png");
+    image = IMG_Load(RESOURCE_PATH "Lab_Outer_Corner.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* lab_outer_corner = SDL_CreateTextureFromSurface(renderer, image);
     if (lab_outer_corner == NULL) csci437_error("Could not create texture from surface!");
     SDL_FreeSurface( image );
-    image = IMG_Load("../resource/Lab_Side.png");
+    image = IMG_Load(RESOURCE_PATH "Lab_Side.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* lab_side = SDL_CreateTextureFromSurface(renderer, image);
     if (lab_side == NULL) csci437_error("Could not create texture from surface!");
@@ -992,7 +1005,7 @@ void Renderer::drawBottomBar(const Player &player) {
 
 // draw the help screen
 void Renderer::drawHelpScreen() {
-    SDL_Surface* image = IMG_Load("../resource/help_screen.png");
+    SDL_Surface* image = IMG_Load(RESOURCE_PATH "help_screen.png");
     if (image == NULL) csci437_img_error("Could not create image!");
     SDL_Texture* help_screen = SDL_CreateTextureFromSurface(renderer, image);
     if (help_screen == NULL) csci437_error("Could not create texture from surface!");
@@ -1028,7 +1041,7 @@ void Renderer::window_update(const Player &player, const bool &world, Scene &sce
     }
     else { // in battle; need background, bottom bar, battle UI, and player
         // draw background
-        SDL_Surface* image = IMG_Load("../resource/Background_Grass.png");
+        SDL_Surface* image = IMG_Load(RESOURCE_PATH "Background_Grass.png");
         if (image == NULL) csci437_img_error("Could not create image!");
         SDL_Texture* background = SDL_CreateTextureFromSurface(renderer, image);
         if (background == NULL) csci437_error("Could not create texture from surface!");
